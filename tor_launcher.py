@@ -337,7 +337,7 @@ class TorLauncher(QWidget):
         if route.startswith("I2P"):
             return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-x", "i2pd"] if action == "stop" else ["pgrep", "-a", "i2pd"]
         if route.startswith("Proton"):
-            return ["protonvpn", "connect", "--fastest"] if action == "start" else ["protonvpn", "disconnect"] if action == "stop" else ["protonvpn", "status"]
+            return ["protonvpn-app", "connect", "--fastest"] if action == "start" else ["protonvpn-app", "disconnect"] if action == "stop" else ["protonvpn-app", "status"]
         if route.startswith("Windscribe"):
             return ["windscribe", "connect"] if action == "start" else ["windscribe", "disconnect"] if action == "stop" else ["windscribe", "status"]
         return None
