@@ -130,7 +130,7 @@ class TorLauncher(QWidget):
             actions.addWidget(button, 1)
         root.addLayout(actions)
 
-        note = QLabel("New circuit asks Tor for a fresh route. Already open connections may finish on the old route; new connections use the new circuit.")
+        note = QLabel("Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
         note.setObjectName("note")
         note.setWordWrap(True)
         root.addWidget(note)
@@ -319,7 +319,7 @@ class TorLauncher(QWidget):
         self.set_status("Launching " + name + " through Tor…")
         if command in CHROMIUM:
             profile = os.path.expanduser("~/.config/tor-launcher-" + command)
-            args = [command, "--proxy-server=socks5://" + SOCKS, "--user-data-dir=" + profile]
+            args = [command, "--proxy-server=socks5://" + SOCKS, "--user-data-dir=" + profile, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-features=WebRtcHideLocalIpsWithMdns", "--no-first-run"]
         else:
             args = ["torsocks", command]
         try:
