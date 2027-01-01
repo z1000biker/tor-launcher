@@ -80,7 +80,7 @@ class TorLauncher(QWidget):
 
         title = QLabel("Tor Launcher")
         title.setObjectName("title")
-        subtitle = QLabel("Choose an application, move it to the Tor side, then launch it through SOCKS5.")
+        subtitle = QLabel("Choose an application and a route, start the route if needed, then launch.")
         subtitle.setObjectName("subtitle")
         root.addWidget(title)
         root.addWidget(subtitle)
@@ -105,7 +105,7 @@ class TorLauncher(QWidget):
         panels = QHBoxLayout()
         panels.setSpacing(18)
         left_card, self.left = self.make_panel("Applications", "Search and drag an app to the right")
-        right_card, self.right = self.make_panel("Launch through Tor", "Drop applications here")
+        right_card, self.right = self.make_panel("Selected applications", "Drop applications here")
         self.left.addItems(self.apps.keys())
         self.left.setDragEnabled(True)
         self.right.setAcceptDrops(True)
@@ -330,12 +330,12 @@ class TorLauncher(QWidget):
     def route_changed(self, text):
         short = text.split()[0]
         self.launch_button.setText("Launch selected app via " + short)
-        self.set_status("1. Select app. 2. Start route if needed. 3. Press Launch selected app via " + short)
+        self.set_status("1. Select app. 2. Start route if needed. 3. Press Launch selected app via " + short + (". I2P only opens .i2p addresses, not normal websites." if short == "I2P" else ""))
 
     def route_command(self, action):
         route = self.route.currentText()
         if route.startswith("I2P"):
-            return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-x", "i2pd"] if action == "stop" else ["pgrep", "-a", "i2pd"]
+            return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-f", "i2pd --daemon"] if action == "stop" else ["pgrep", "-a", "i2pd"]
         if route.startswith("Proton"):
             return ["protonvpn-app"] if action == "start" else ["pkill", "-f", "protonvpn-app"] if action == "stop" else ["pgrep", "-a", "protonvpn-app"]
         if route.startswith("Windscribe"):
