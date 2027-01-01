@@ -207,6 +207,10 @@ class TorLauncher(QWidget):
         else:
             self.set_status("Connected, but this is not a Tor exit · IP " + str(data.get("IP", "unknown")))
 
+    def test_failed(self, _error):
+        self.test_process = None
+        self.set_status("Tor test failed. Start Tor and try again.")
+
     def control_command(self, sock, stream, command):
         line_end = chr(13) + chr(10)
         sock.sendall((command + line_end).encode())
