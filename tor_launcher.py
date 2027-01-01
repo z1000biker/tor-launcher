@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os,sys,subprocess,glob,configparser
 from PySide6.QtWidgets import QApplication,QWidget,QVBoxLayout,QListWidget,QPushButton,QLabel,QMessageBox
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt,QTimer
 apps={}
 for f in glob.glob("/usr/share/applications/*.desktop")+glob.glob(os.path.expanduser("~/.local/share/applications/*.desktop")):
  c=configparser.ConfigParser(interpolation=None); c.optionxform=str
@@ -11,7 +11,11 @@ for f in glob.glob("/usr/share/applications/*.desktop")+glob.glob(os.path.expand
   apps[c["Desktop Entry"].get("Name",os.path.basename(f))]=c["Desktop Entry"]["Exec"].split()[0]
 class W(QWidget):
  def __init__(self):
-  super().__init__();self.setWindowTitle("Tor Launcher");self.resize(500,600);l=QVBoxLayout(self);l.addWidget(QLabel("Drag apps to Tor list, double click to launch via Tor"));self.left=QListWidget();self.right=QListWidget();self.left.addItems(sorted(apps));self.left.setDragEnabled(True);self.right.setAcceptDrops(True);self.right.setDragDropMode(QListWidget.DropOnly);l.addWidget(self.left);l.addWidget(QLabel("Via Tor"));l.addWidget(self.right);self.status=QLabel("Tor status unknown");l.addWidget(self.status);b=QPushButton("Launch selected via Tor");b.clicked.connect(self.launch);l.addWidget(b);t=QPushButton("Test Tor");t.clicked.connect(self.test);l.addWidget(t);s2=QPushButton("Start Tor");s2.clicked.connect(lambda:subprocess.Popen(["tor","-f",os.path.expanduser("~/.config/tor/torrc")],start_new_session=True));l.addWidget(s2);s3=QPushButton("Stop Tor");s3.clicked.connect(lambda:subprocess.Popen(["pkill","-x","tor"]));l.addWidget(s3);self.test();self.right.itemDoubleClicked.connect(lambda _:self.launch())
+  super().__init__();self.setWindowTitle("Tor Launcher");self.resize(500,600);l=QVBoxLayout(self);l.addWidget(QLabel("Drag apps to Tor list, double click to launch via Tor"));self.left=QListWidget();self.right=QListWidget();self.left.addItems(sorted(apps));self.left.setDragEnabled(True);self.right.setAcceptDrops(True);self.right.setDragDropMode(QListWidget.DropOnly);l.addWidget(self.left);l.addWidget(QLabel("Via Tor"));l.addWidget(self.right);self.status=QLabel("Tor status unknown");l.addWidget(self.status);b=QPushButton("Launch selected via Tor");b.clicked.connect(self.launch);l.addWidget(b);t=QPushButton("Test Tor");t.clicked.connect(self.test);l.addWidget(t);s2=QPushButton("Start Tor");s2.clicked.connect(self.start);l.addWidget(s2);s3=QPushButton("Stop Tor");s3.clicked.connect(self.stop);l.addWidget(s3);self.test();self.right.itemDoubleClicked.connect(lambda _:self.launch())
+ def start(self):
+  self.status.setText("Starting Tor...");subprocess.Popen(["tor","-f",os.path.expanduser("~/.config/tor/torrc")],start_new_session=True);QTimer.singleShot(8000,self.test)
+ def stop(self):
+  subprocess.Popen(["pkill","-x","tor"]);self.status.setText("Tor stopped")
  def test(self):
   try:
    out=subprocess.check_output(["curl","-s","--socks5-hostname","127.0.0.1:9050","https://check.torproject.org/api/ip"],timeout=15).decode();self.status.setText("Tor works: "+out)
