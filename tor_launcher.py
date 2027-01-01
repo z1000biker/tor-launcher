@@ -24,8 +24,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-SOCKS = "127.0.0.1:9050"
-CONTROL = ("127.0.0.1", 9051)
+SOCKS = "127.0.0.1:9150"
+CONTROL = ("127.0.0.1", 9151)
 TORRC = os.path.expanduser("~/.config/tor/torrc")
 COOKIE = os.path.expanduser("~/.local/share/tor/control_auth_cookie")
 CHROMIUM = {"brave", "google-chrome", "chromium", "microsoft-edge"}
@@ -184,8 +184,8 @@ class TorLauncher(QWidget):
         os.makedirs(os.path.expanduser("~/.local/share/tor"), exist_ok=True)
         if not os.path.exists(TORRC):
             with open(TORRC, "w", encoding="utf-8") as handle:
-                handle.write("SocksPort 9050\n")
-                handle.write("ControlPort 9051\n")
+                handle.write("SocksPort 9150\n")
+                handle.write("ControlPort 9151\n")
                 handle.write("CookieAuthentication 1\n")
                 handle.write("DataDirectory " + os.path.expanduser("~/.local/share/tor") + "\n")
         subprocess.Popen(["tor", "-f", TORRC], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
