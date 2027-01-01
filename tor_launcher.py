@@ -123,7 +123,7 @@ class TorLauncher(QWidget):
             ("Start Tor", self.start_tor),
             ("Stop Tor", self.stop_tor),
             ("New circuit", self.new_circuit),
-            ("Test Tor", self.test_tor),
+            ("Test Tor", self.test_tor), ("Tor Browser", self.open_tor_browser), ("Anonymity check", self.open_check),
         ]:
             button = QPushButton(text)
             button.clicked.connect(handler)
@@ -308,6 +308,14 @@ class TorLauncher(QWidget):
             return
         self.set_status("New Tor circuit requested. Checking the new exit…")
         QTimer.singleShot(3500, self.test_tor)
+
+    def open_tor_browser(self):
+        subprocess.Popen(['torbrowser-launcher'], start_new_session=True)
+        self.set_status('Opening Tor Browser')
+
+    def open_check(self):
+        subprocess.Popen(['brave', '--proxy-server=socks5://' + SOCKS, '--user-data-dir=' + os.path.expanduser('~/.config/tor-launcher-brave'), 'https://check.torproject.org/'], start_new_session=True)
+        self.set_status('Opening anonymity check through Tor')
 
     def launch_selected(self):
         item = self.right.currentItem() or self.left.currentItem()
