@@ -116,7 +116,6 @@ class TorLauncher(QWidget):
         root.addLayout(panels, 1)
 
         self.route = QComboBox()
-        self.route.addItems(['Tor SOCKS5 127.0.0.1:9050', 'I2P SOCKS5 127.0.0.1:4447', 'Riseup VPN no account', 'Direct no proxy'])
         self.route.currentTextChanged.connect(self.route_changed)
         root.addWidget(self.route)
         actions = QGridLayout()
@@ -140,7 +139,6 @@ class TorLauncher(QWidget):
             actions.addWidget(button, 1 + index // 3, index % 3)
         root.addLayout(actions)
 
-        note = QLabel("Routes: Tor and I2P use SOCKS5. Riseup VPN is system-wide and needs no account, connect it first, then launch. Tails and Whonix cannot run inside this app. Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
         note.setObjectName("note")
         note.setWordWrap(True)
         root.addWidget(note)
@@ -336,8 +334,6 @@ class TorLauncher(QWidget):
         route = self.route.currentText()
         if route.startswith("I2P"):
             return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-f", "i2pd --daemon"] if action == "stop" else ["pgrep", "-a", "i2pd"]
-        if route.startswith("Riseup"):
-            return ["riseup-vpn"] if action == "start" else ["pkill", "-x", "riseup-vpn"] if action == "stop" else ["ip", "route"]
         return None
 
     def run_route(self, action):
@@ -350,12 +346,9 @@ class TorLauncher(QWidget):
             return
         import shutil
         if not shutil.which(command[0]):
-            install = "sudo pacman -S --needed i2pd" if route.startswith("I2P") else "yay -S riseup-vpn"
             self.set_status(route + " not installed. Run: " + install)
             return
-        if route.startswith("Riseup") and action == "start":
             subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            self.set_status("Riseup VPN opened. Press Connect in Riseup, wait until connected, then launch your app via Riseup.")
             return
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         output = (result.stdout or result.stderr).strip().splitlines()
