@@ -117,7 +117,7 @@ class TorLauncher(QWidget):
 
         self.route = QComboBox()
         self.route.addItems(['Tor SOCKS5 127.0.0.1:9050', 'I2P SOCKS5 127.0.0.1:4447', 'Proton VPN system route', 'Windscribe system route', 'Direct no proxy'])
-        self.route.currentTextChanged.connect(lambda text: self.set_status('Route selected: ' + text))
+        self.route.currentTextChanged.connect(self.route_changed)
         root.addWidget(self.route)
         actions = QGridLayout()
         actions.setSpacing(10)
@@ -125,6 +125,7 @@ class TorLauncher(QWidget):
         self.launch_button.setObjectName("primary")
         self.launch_button.clicked.connect(self.launch_selected)
         actions.addWidget(self.launch_button, 0, 0, 1, 3)
+        self.route_changed(self.route.currentText())
         buttons = [
             ("Start Tor", self.start_tor),
             ("Stop Tor", self.stop_tor),
@@ -325,6 +326,11 @@ class TorLauncher(QWidget):
     def open_check(self):
         subprocess.Popen(['brave', '--proxy-server=socks5://' + SOCKS, '--user-data-dir=' + os.path.expanduser('~/.config/tor-launcher-brave'), 'https://check.torproject.org/'], start_new_session=True)
         self.set_status('Opening anonymity check through Tor')
+
+    def route_changed(self, text):
+        short = text.split()[0]
+        self.launch_button.setText("Launch selected app via " + short)
+        self.set_status("1. Select app. 2. Start route if needed. 3. Press Launch selected app via " + short)
 
     def route_command(self, action):
         route = self.route.currentText()
