@@ -116,6 +116,7 @@ class TorLauncher(QWidget):
         root.addLayout(panels, 1)
 
         self.route = QComboBox()
+        self.route.addItems(["Tor SOCKS5", "I2P SOCKS5", "Direct"])
         self.route.currentTextChanged.connect(self.route_changed)
         root.addWidget(self.route)
         actions = QGridLayout()
@@ -139,6 +140,7 @@ class TorLauncher(QWidget):
             actions.addWidget(button, 1 + index // 3, index % 3)
         root.addLayout(actions)
 
+        note = QLabel("Tor Browser is safer than Brave. I2P only opens .i2p addresses.")
         note.setObjectName("note")
         note.setWordWrap(True)
         root.addWidget(note)
