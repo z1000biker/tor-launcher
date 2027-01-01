@@ -13,6 +13,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -113,21 +114,24 @@ class TorLauncher(QWidget):
         panels.addWidget(right_card, 1)
         root.addLayout(panels, 1)
 
-        actions = QHBoxLayout()
+        actions = QGridLayout()
         actions.setSpacing(10)
         self.launch_button = QPushButton("Launch selected via Tor")
         self.launch_button.setObjectName("primary")
         self.launch_button.clicked.connect(self.launch_selected)
-        actions.addWidget(self.launch_button, 2)
-        for text, handler in [
+        actions.addWidget(self.launch_button, 0, 0, 1, 3)
+        buttons = [
             ("Start Tor", self.start_tor),
             ("Stop Tor", self.stop_tor),
             ("New circuit", self.new_circuit),
-            ("Test Tor", self.test_tor), ("Tor Browser", self.open_tor_browser), ("Anonymity check", self.open_check),
-        ]:
+            ("Test Tor", self.test_tor),
+            ("Tor Browser", self.open_tor_browser),
+            ("Anonymity check", self.open_check),
+        ]
+        for index, (text, handler) in enumerate(buttons):
             button = QPushButton(text)
             button.clicked.connect(handler)
-            actions.addWidget(button, 1)
+            actions.addWidget(button, 1 + index // 3, index % 3)
         root.addLayout(actions)
 
         note = QLabel("Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
