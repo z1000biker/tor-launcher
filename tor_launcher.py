@@ -337,7 +337,7 @@ class TorLauncher(QWidget):
         if route.startswith("I2P"):
             return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-x", "i2pd"] if action == "stop" else ["pgrep", "-a", "i2pd"]
         if route.startswith("Proton"):
-            return ["protonvpn-app", "connect", "--fastest"] if action == "start" else ["protonvpn-app", "disconnect"] if action == "stop" else ["protonvpn-app", "status"]
+            return ["protonvpn-app"] if action == "start" else ["pkill", "-f", "protonvpn-app"] if action == "stop" else ["pgrep", "-a", "protonvpn-app"]
         if route.startswith("Windscribe"):
             return ["windscribe", "connect"] if action == "start" else ["windscribe", "disconnect"] if action == "stop" else ["windscribe", "status"]
         return None
@@ -354,6 +354,10 @@ class TorLauncher(QWidget):
         if not shutil.which(command[0]):
             install = "sudo pacman -S --needed i2pd" if route.startswith("I2P") else "sudo pacman -S --needed proton-vpn-gtk-app" if route.startswith("Proton") else "yay -S windscribe-cli"
             self.set_status(route + " not installed. Run: " + install)
+            return
+        if route.startswith("Proton") and action == "start":
+            subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.set_status("Proton VPN app opened. Log in and connect there, then launch your app via Proton.")
             return
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         output = (result.stdout or result.stderr).strip().splitlines()
