@@ -357,24 +357,21 @@ class TorLauncher(QWidget):
 
     def apply_style(self):
         self.setStyleSheet("""
-            QWidget { background: #10131a; color: #eef1f7; font-family: Noto Sans, sans-serif; font-size: 14px; }
-            #title { font-size: 30px; font-weight: 700; color: #ffffff; }
-            #subtitle, #hint, #note { color: #9aa6ba; }
-            #panelTitle { font-size: 17px; font-weight: 700; color: #ffffff; }
+            QWidget { background: #060B1E; color: #ffcead; font-family: Noto Sans, sans-serif; font-size: 14px; }
+            #title { font-size: 26px; font-weight: 700; color: #ffcead; }
+            #subtitle, #hint, #note { color: #6d7db6; }
+            #panelTitle { font-size: 16px; font-weight: 700; color: #ffcead; }
             #status { font-size: 15px; font-weight: 600; }
-            #dot { color: #7c5cff; font-size: 20px; }
-            #card { background: #181d29; border: 1px solid #293247; border-radius: 16px; }
-            QListWidget { background: #111722; border: 1px solid #293247; border-radius: 12px; padding: 6px; outline: none; }
-            QListWidget::item { padding: 9px 10px; border-radius: 8px; }
-            QListWidget::item:hover { background: #20283a; }
-            QListWidget::item:selected { background: #6d4aff; color: white; }
-            QLineEdit { background: #111722; border: 1px solid #293247; border-radius: 10px; padding: 10px 12px; color: #eef1f7; }
-            QLineEdit:focus { border-color: #7c5cff; }
-            QPushButton { background: #232b3d; border: 1px solid #34405c; border-radius: 11px; padding: 11px 14px; font-weight: 600; }
-            QPushButton:hover { background: #2b3650; }
-            QPushButton:pressed { background: #1b2233; }
-            #primary { background: #6d4aff; border-color: #6d4aff; color: white; }
-            #primary:hover { background: #7d5cff; }
+            #dot { color: #92a593; font-size: 18px; }
+            #card { background: #040816; border: 1px solid #252e56; border-radius: 6px; }
+            QListWidget { background: #030610; border: 1px solid #252e56; border-radius: 4px; padding: 4px; outline: none; }
+            QListWidget::item { padding: 8px; border-radius: 3px; }
+            QListWidget::item:hover { background: #131a3a; }
+            QListWidget::item:selected { background: #252e56; color: #ffcead; }
+            QLineEdit, QComboBox { background: #030610; border: 1px solid #252e56; border-radius: 4px; padding: 9px; color: #ffcead; }
+            QPushButton { background: #131a3a; border: 1px solid #252e56; border-radius: 4px; padding: 10px; font-weight: 600; color: #ffcead; }
+            QPushButton:hover { background: #252e56; }
+            #primary { background: #252e56; border-color: #7d82d9; }
         """)
 
 
