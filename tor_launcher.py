@@ -51,6 +51,12 @@ def load_apps():
     return dict(sorted(apps.items(), key=lambda item: item[0].lower()))
 
 
+def flag_for(country):
+    if len(country) != 2 or not country.isalpha():
+        return country
+    return ''.join(chr(127397 + ord(ch)) for ch in country.upper()) + ' ' + country.upper()
+
+
 class TorLauncher(QWidget):
     def __init__(self):
         super().__init__()
@@ -273,8 +279,8 @@ class TorLauncher(QWidget):
             parts = []
             for index, (nickname, ip, country) in enumerate(chosen_nodes):
                 label = labels[index] if index < len(labels) else "Node " + str(index + 1)
-                parts.append(label + ": " + nickname + " · " + ip + " · " + country)
-            self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · " + chosen_nodes[-1][2])
+                parts.append(label + ": " + nickname + " · " + ip + " · " + flag_for(country))
+            self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · " + flag_for(chosen_nodes[-1][2]))
             self.circuit.setText("Circuit  " + "  →  ".join(parts))
         except Exception as exc:
             self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · country lookup failed")
