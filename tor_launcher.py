@@ -374,12 +374,12 @@ class TorLauncher(QWidget):
         command = self.apps.get(name, name)
         self.set_status("Launching " + name + " via " + self.route.currentText())
         route = self.route.currentText()
-        proxy = SOCKS if route.startswith("Tor") else "127.0.0.1:4447" if route.startswith("I2P") else None
+        proxy = "socks5://" + SOCKS if route.startswith("Tor") else "http://127.0.0.1:4444" if route.startswith("I2P") else None
         if command in CHROMIUM:
             profile = os.path.expanduser("~/.config/tor-launcher-" + command)
             args = [command, "--user-data-dir=" + profile, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-features=WebRtcHideLocalIpsWithMdns", "--no-first-run"]
             if proxy:
-                args.insert(1, "--proxy-server=socks5://" + proxy)
+                args.insert(1, "--proxy-server=" + proxy)
         elif proxy and route.startswith("Tor"):
             args = ["torsocks", command]
         elif proxy:
