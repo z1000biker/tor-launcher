@@ -3,6 +3,7 @@ import configparser
 import glob
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -88,6 +89,10 @@ class TorLauncher(QWidget):
         status_layout.addWidget(dot)
         status_layout.addWidget(self.status, 1)
         root.addWidget(status_card)
+        self.circuit = QLabel("Circuit nodes will appear after Tor test")
+        self.circuit.setObjectName("note")
+        self.circuit.setWordWrap(True)
+        root.addWidget(self.circuit)
 
         panels = QHBoxLayout()
         panels.setSpacing(18)
@@ -202,39 +207,77 @@ class TorLauncher(QWidget):
         else:
             self.set_status("Connected, but this is not a Tor exit · IP " + str(data.get("IP", "unknown")))
 
+    def control_command(self, sock, stream, command):
+        line_end = chr(13) + chr(10)
+        sock.sendall((command + line_end).encode())
+        lines = []
+        while True:
+            line = stream.readline().decode(errors="replace").rstrip()
+            if not line:
+                break
+            lines.append(line)
+            if line.startswith("250+"):
+                while True:
+                    extra = stream.readline().decode(errors="replace").rstrip()
+                    lines.append(extra)
+                    if extra == ".":
+                        break
+            if line.startswith("250 ") or line.startswith("5"):
+                break
+        return lines
+
     def lookup_country(self):
-        if self.country_process is not None:
-            return
-        process = QProcess(self)
-        self.country_process = process
-        process.finished.connect(self.country_finished)
-        process.errorOccurred.connect(self.country_failed)
-        process.start("curl", ["-s", "--max-time", "15", "--socks5-hostname", SOCKS, "https://ipapi.co/json/"])
-
-    def country_finished(self, _code, _status):
-        process = self.country_process
-        self.country_process = None
-        if process is None:
-            return
-        output = bytes(process.readAllStandardOutput()).decode(errors="replace").strip()
         try:
-            data = json.loads(output)
-            country = data.get("country_name") or data.get("country") or "unknown country"
-            city = data.get("city")
-            place = country + (", " + city if city else "")
-        except Exception:
-            place = "country lookup failed"
-        self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · " + place)
-
-    def country_failed(self, _error):
-        self.country_process = None
-        self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · country lookup failed")
-
-    def test_failed(self, _error):
-        self.test_process = None
-        self.set_status("Tor test failed. Start Tor and try again.")
+            with open(COOKIE, "rb") as handle:
+                cookie = handle.read().hex()
+            with socket.create_connection(CONTROL, timeout=5) as sock:
+                stream = sock.makefile("rb")
+                self.control_command(sock, stream, "AUTHENTICATE " + cookie)
+                circuit_lines = self.control_command(sock, stream, "GETINFO circuit-status")
+                circuits = []
+                for line in circuit_lines:
+                    match = re.match(r"[0-9]+ BUILT ([^ ]+).*PURPOSE=GENERAL", line)
+                    if match:
+                        circuits.append(match.group(1).split(","))
+                chosen_nodes = []
+                for path in circuits:
+                    nodes = []
+                    for entry in path:
+                        fingerprint, _, nickname = entry.lstrip("$").partition("~")
+                        ns = self.control_command(sock, stream, "GETINFO ns/id/" + fingerprint)
+                        ip = "unknown"
+                        for ns_line in ns:
+                            if ns_line.startswith("r "):
+                                parts = ns_line.split()
+                                if len(parts) >= 7:
+                                    ip = parts[6]
+                        country = "??"
+                        if ip != "unknown":
+                            for country_line in self.control_command(sock, stream, "GETINFO ip-to-country/" + ip):
+                                if "=" in country_line:
+                                    country = country_line.rsplit("=", 1)[-1].upper()
+                        nodes.append((nickname or fingerprint[:8], ip, country))
+                    if nodes and nodes[-1][1] == self.exit_ip:
+                        chosen_nodes = nodes
+                        break
+                    if not chosen_nodes:
+                        chosen_nodes = nodes
+                self.control_command(sock, stream, "QUIT")
+            if not chosen_nodes:
+                raise RuntimeError("no general circuit")
+            labels = ["Guard", "Middle", "Exit"]
+            parts = []
+            for index, (nickname, ip, country) in enumerate(chosen_nodes):
+                label = labels[index] if index < len(labels) else "Node " + str(index + 1)
+                parts.append(label + ": " + nickname + " · " + ip + " · " + country)
+            self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · " + chosen_nodes[-1][2])
+            self.circuit.setText("Circuit  " + "  →  ".join(parts))
+        except Exception as exc:
+            self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · country lookup failed")
+            self.circuit.setText("Circuit lookup failed: " + str(exc))
 
     def new_circuit(self):
+
         self.set_status("Requesting a new Tor circuit…")
         try:
             with open(COOKIE, "rb") as handle:
