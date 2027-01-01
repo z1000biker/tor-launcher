@@ -21,5 +21,5 @@ class W(QWidget):
   if not i:return
   cmd=apps.get(i.text(),i.text())
   env=dict(os.environ,ALL_PROXY="socks5h://127.0.0.1:9050",all_proxy="socks5h://127.0.0.1:9050")
-  subprocess.Popen(["torsocks",cmd],env=env,start_new_session=True)
+  args=[cmd,"--proxy-server=socks5://127.0.0.1:9050"] if cmd in ("brave","google-chrome","chromium") else ["torsocks",cmd];subprocess.Popen(args,env=env,start_new_session=True)
 app=QApplication(sys.argv);w=W();w.show();sys.exit(app.exec())
