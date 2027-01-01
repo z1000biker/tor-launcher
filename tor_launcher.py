@@ -12,6 +12,7 @@ from PySide6.QtCore import QLockFile, QProcess, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -114,6 +115,10 @@ class TorLauncher(QWidget):
         panels.addWidget(right_card, 1)
         root.addLayout(panels, 1)
 
+        self.route = QComboBox()
+        self.route.addItems(['Tor SOCKS5 127.0.0.1:9050', 'I2P SOCKS5 127.0.0.1:4447', 'Proton VPN system route', 'Windscribe system route', 'Direct no proxy'])
+        self.route.currentTextChanged.connect(lambda text: self.set_status('Route selected: ' + text))
+        root.addWidget(self.route)
         actions = QGridLayout()
         actions.setSpacing(10)
         self.launch_button = QPushButton("Launch selected via Tor")
@@ -134,7 +139,7 @@ class TorLauncher(QWidget):
             actions.addWidget(button, 1 + index // 3, index % 3)
         root.addLayout(actions)
 
-        note = QLabel("Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
+        note = QLabel("Routes: Tor and I2P use SOCKS5. Proton VPN and Windscribe are system-wide VPNs, connect them first, then launch. Tails and Whonix cannot run inside this app. Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
         note.setObjectName("note")
         note.setWordWrap(True)
         root.addWidget(note)
@@ -328,12 +333,23 @@ class TorLauncher(QWidget):
             return
         name = item.text()
         command = self.apps.get(name, name)
-        self.set_status("Launching " + name + " through Tor…")
+        self.set_status("Launching " + name + " via " + self.route.currentText())
+        route = self.route.currentText()
+        proxy = SOCKS if route.startswith("Tor") else "127.0.0.1:4447" if route.startswith("I2P") else None
         if command in CHROMIUM:
             profile = os.path.expanduser("~/.config/tor-launcher-" + command)
-            args = [command, "--proxy-server=socks5://" + SOCKS, "--user-data-dir=" + profile, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-features=WebRtcHideLocalIpsWithMdns", "--no-first-run"]
-        else:
+            args = [command, "--user-data-dir=" + profile, "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-features=WebRtcHideLocalIpsWithMdns", "--no-first-run"]
+            if proxy:
+                args.insert(1, "--proxy-server=socks5://" + proxy)
+        elif proxy and route.startswith("Tor"):
             args = ["torsocks", command]
+        elif proxy:
+            env = dict(os.environ, ALL_PROXY="socks5h://" + proxy, all_proxy="socks5h://" + proxy)
+            subprocess.Popen([command], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.set_status("Launching " + name + " via " + route)
+            return
+        else:
+            args = [command]
         try:
             subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except Exception as exc:
