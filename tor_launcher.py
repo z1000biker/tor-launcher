@@ -131,7 +131,7 @@ class TorLauncher(QWidget):
             ("New circuit", self.new_circuit),
             ("Test Tor", self.test_tor),
             ("Tor Browser", self.open_tor_browser),
-            ("Anonymity check", self.open_check),
+            ("Anonymity check", self.open_check), ("Start route", self.start_route), ("Stop route", self.stop_route), ("Route status", self.route_status),
         ]
         for index, (text, handler) in enumerate(buttons):
             button = QPushButton(text)
@@ -325,6 +325,42 @@ class TorLauncher(QWidget):
     def open_check(self):
         subprocess.Popen(['brave', '--proxy-server=socks5://' + SOCKS, '--user-data-dir=' + os.path.expanduser('~/.config/tor-launcher-brave'), 'https://check.torproject.org/'], start_new_session=True)
         self.set_status('Opening anonymity check through Tor')
+
+    def route_command(self, action):
+        route = self.route.currentText()
+        if route.startswith("I2P"):
+            return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-x", "i2pd"] if action == "stop" else ["pgrep", "-a", "i2pd"]
+        if route.startswith("Proton"):
+            return ["protonvpn", "connect", "--fastest"] if action == "start" else ["protonvpn", "disconnect"] if action == "stop" else ["protonvpn", "status"]
+        if route.startswith("Windscribe"):
+            return ["windscribe", "connect"] if action == "start" else ["windscribe", "disconnect"] if action == "stop" else ["windscribe", "status"]
+        return None
+
+    def run_route(self, action):
+        route = self.route.currentText()
+        if route.startswith("Tor"):
+            return self.start_tor() if action == "start" else self.stop_tor() if action == "stop" else self.test_tor()
+        command = self.route_command(action)
+        if not command:
+            self.set_status(route + " needs no start")
+            return
+        import shutil
+        if not shutil.which(command[0]):
+            install = "sudo pacman -S --needed i2pd" if route.startswith("I2P") else "sudo pacman -S --needed proton-vpn-gtk-app" if route.startswith("Proton") else "yay -S windscribe-cli"
+            self.set_status(route + " not installed. Run: " + install)
+            return
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        output = (result.stdout or result.stderr).strip().splitlines()
+        self.set_status(output[-1] if output else route + " " + action + " done")
+
+    def start_route(self):
+        self.run_route("start")
+
+    def stop_route(self):
+        self.run_route("stop")
+
+    def route_status(self):
+        self.run_route("status")
 
     def launch_selected(self):
         item = self.right.currentItem() or self.left.currentItem()
