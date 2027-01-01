@@ -55,6 +55,8 @@ class TorLauncher(QWidget):
         super().__init__()
         self.apps = load_apps()
         self.test_process = None
+        self.country_process = None
+        self.exit_ip = None
         self.setWindowTitle("Tor Launcher")
         self.resize(980, 680)
         self.setMinimumSize(820, 560)
@@ -194,9 +196,39 @@ class TorLauncher(QWidget):
             self.set_status("Tor is not responding on " + SOCKS)
             return
         if data.get("IsTor"):
-            self.set_status("Tor works · exit IP " + str(data.get("IP", "unknown")))
+            self.exit_ip = str(data.get("IP", "unknown"))
+            self.set_status("Tor works · exit IP " + self.exit_ip + " · finding country…")
+            self.lookup_country()
         else:
             self.set_status("Connected, but this is not a Tor exit · IP " + str(data.get("IP", "unknown")))
+
+    def lookup_country(self):
+        if self.country_process is not None:
+            return
+        process = QProcess(self)
+        self.country_process = process
+        process.finished.connect(self.country_finished)
+        process.errorOccurred.connect(self.country_failed)
+        process.start("curl", ["-s", "--max-time", "15", "--socks5-hostname", SOCKS, "https://ipapi.co/json/"])
+
+    def country_finished(self, _code, _status):
+        process = self.country_process
+        self.country_process = None
+        if process is None:
+            return
+        output = bytes(process.readAllStandardOutput()).decode(errors="replace").strip()
+        try:
+            data = json.loads(output)
+            country = data.get("country_name") or data.get("country") or "unknown country"
+            city = data.get("city")
+            place = country + (", " + city if city else "")
+        except Exception:
+            place = "country lookup failed"
+        self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · " + place)
+
+    def country_failed(self, _error):
+        self.country_process = None
+        self.set_status("Tor works · exit IP " + str(self.exit_ip) + " · country lookup failed")
 
     def test_failed(self, _error):
         self.test_process = None
