@@ -116,7 +116,7 @@ class TorLauncher(QWidget):
         root.addLayout(panels, 1)
 
         self.route = QComboBox()
-        self.route.addItems(['Tor SOCKS5 127.0.0.1:9050', 'I2P SOCKS5 127.0.0.1:4447', 'Proton VPN system route', 'Windscribe system route', 'Direct no proxy'])
+        self.route.addItems(['Tor SOCKS5 127.0.0.1:9050', 'I2P SOCKS5 127.0.0.1:4447', 'Riseup VPN no account', 'Direct no proxy'])
         self.route.currentTextChanged.connect(self.route_changed)
         root.addWidget(self.route)
         actions = QGridLayout()
@@ -140,7 +140,7 @@ class TorLauncher(QWidget):
             actions.addWidget(button, 1 + index // 3, index % 3)
         root.addLayout(actions)
 
-        note = QLabel("Routes: Tor and I2P use SOCKS5. Proton VPN and Windscribe are system-wide VPNs, connect them first, then launch. Tails and Whonix cannot run inside this app. Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
+        note = QLabel("Routes: Tor and I2P use SOCKS5. Riseup VPN is system-wide and needs no account, connect it first, then launch. Tails and Whonix cannot run inside this app. Anonymity: Chromium uses SOCKS5 with WebRTC UDP blocked and a separate profile. Other apps use torsocks, which can leak UDP or DNS in some apps. For web anonymity, Tor Browser is safer than Brave.")
         note.setObjectName("note")
         note.setWordWrap(True)
         root.addWidget(note)
@@ -336,10 +336,8 @@ class TorLauncher(QWidget):
         route = self.route.currentText()
         if route.startswith("I2P"):
             return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-f", "i2pd --daemon"] if action == "stop" else ["pgrep", "-a", "i2pd"]
-        if route.startswith("Proton"):
-            return ["protonvpn-app"] if action == "start" else ["pkill", "-f", "protonvpn-app"] if action == "stop" else ["pgrep", "-a", "protonvpn-app"]
-        if route.startswith("Windscribe"):
-            return ["windscribe", "connect"] if action == "start" else ["windscribe", "disconnect"] if action == "stop" else ["windscribe", "status"]
+        if route.startswith("Riseup"):
+            return ["riseup-vpn"] if action == "start" else ["riseup-vpn", "stop"] if action == "stop" else ["riseup-vpn", "status"]
         return None
 
     def run_route(self, action):
@@ -352,12 +350,12 @@ class TorLauncher(QWidget):
             return
         import shutil
         if not shutil.which(command[0]):
-            install = "sudo pacman -S --needed i2pd" if route.startswith("I2P") else "sudo pacman -S --needed proton-vpn-gtk-app" if route.startswith("Proton") else "yay -S windscribe-cli"
+            install = "sudo pacman -S --needed i2pd" if route.startswith("I2P") else "yay -S riseup-vpn"
             self.set_status(route + " not installed. Run: " + install)
             return
-        if route.startswith("Proton") and action == "start":
+        if route.startswith("Riseup") and action == "start":
             subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            self.set_status("Proton VPN app opened. Log in and connect there, then launch your app via Proton.")
+            self.set_status("Riseup VPN opened. No account needed. Connect there, then launch your app via Riseup.")
             return
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         output = (result.stdout or result.stderr).strip().splitlines()
