@@ -337,7 +337,7 @@ class TorLauncher(QWidget):
         if route.startswith("I2P"):
             return ["i2pd", "--daemon"] if action == "start" else ["pkill", "-f", "i2pd --daemon"] if action == "stop" else ["pgrep", "-a", "i2pd"]
         if route.startswith("Riseup"):
-            return ["riseup-vpn"] if action == "start" else ["riseup-vpn", "stop"] if action == "stop" else ["riseup-vpn", "status"]
+            return ["riseup-vpn"] if action == "start" else ["pkill", "-x", "riseup-vpn"] if action == "stop" else ["ip", "route"]
         return None
 
     def run_route(self, action):
@@ -355,7 +355,7 @@ class TorLauncher(QWidget):
             return
         if route.startswith("Riseup") and action == "start":
             subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            self.set_status("Riseup VPN opened. No account needed. Connect there, then launch your app via Riseup.")
+            self.set_status("Riseup VPN opened. Press Connect in Riseup, wait until connected, then launch your app via Riseup.")
             return
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         output = (result.stdout or result.stderr).strip().splitlines()
