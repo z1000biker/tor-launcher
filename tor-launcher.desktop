@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tor Launcher
+Exec=/home/nik/.local/bin/tor-launcher
+Icon=tor
+Categories=Network;
