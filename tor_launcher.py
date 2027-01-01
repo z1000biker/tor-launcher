@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os,sys,subprocess,glob,configparser
 from PySide6.QtWidgets import QApplication,QWidget,QVBoxLayout,QListWidget,QPushButton,QLabel,QMessageBox
-from PySide6.QtCore import Qt,QTimer
+from PySide6.QtCore import Qt,QTimer,QLockFile
 apps={}
 for f in glob.glob("/usr/share/applications/*.desktop")+glob.glob(os.path.expanduser("~/.local/share/applications/*.desktop")):
  c=configparser.ConfigParser(interpolation=None); c.optionxform=str
@@ -26,4 +26,6 @@ class W(QWidget):
   cmd=apps.get(i.text(),i.text())
   env=dict(os.environ,ALL_PROXY="socks5h://127.0.0.1:9050",all_proxy="socks5h://127.0.0.1:9050")
   args=[cmd,"--proxy-server=socks5://127.0.0.1:9050"] if cmd in ("brave","google-chrome","chromium") else ["torsocks",cmd];subprocess.Popen(args,env=env,start_new_session=True)
-app=QApplication(sys.argv);w=W();w.show();sys.exit(app.exec())
+app=QApplication(sys.argv);lock=QLockFile("/tmp/tor-launcher.lock");lock.setStaleLockTime(0)
+if not lock.tryLock(100):sys.exit(0)
+w=W();w.show();sys.exit(app.exec())
